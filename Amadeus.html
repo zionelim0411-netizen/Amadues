@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Amadeus - Makise Kurisu</title>
+  <style>
+    :root {
+      --bg-dark: #0a0908;
+      --panel-bg: rgba(18, 16, 13, 0.92);
+      --gold: #d4a656;
+      --gold-dim: rgba(212, 166, 86, 0.35);
+      --gold-glow: rgba(212, 166, 86, 0.18);
+      --text-main: #f3e8d2;
+      --text-dim: #9e8c6d;
+      --accent-red: #b92b27;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background-color: #050505;
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* 手机容器 */
+    .phone-frame {
+      position: relative;
+      width: 100%;
+      max-width: 430px;
+      height: 100vh;
+      max-height: 920px;
+      background: radial-gradient(circle at 50% 35%, #1c1914 0%, #0a0908 75%);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid rgba(212, 166, 86, 0.2);
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.9);
+    }
+
+    /* 二进制矩阵背景 */
+    .binary-bg {
+      position: absolute;
+      inset: 0;
+      font-family: "Courier New", monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      color: rgba(212, 166, 86, 0.08);
+      word-break: break-all;
+      overflow: hidden;
+      pointer-events: none;
+      user-select: none;
+      z-index: 0;
+    }
+
+    /* CRT 扫描线 */
+    .scanlines {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0px,
+        rgba(0, 0, 0, 0) 2px,
+        rgba(0, 0, 0, 0.22) 3px,
+        rgba(0, 0, 0, 0.22) 4px
+      );
+      pointer-events: none;
+      z-index: 15;
+    }
+    .scanlines.off { display: none; }
+
+    /* 四角装饰框 */
+    .corner {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-color: var(--gold-dim);
+      border-style: solid;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .corner.tl { top: 14px; left: 14px; border-width: 2px 0 0 2px; }
+    .corner.tr { top: 14px; right: 14px; border-width: 2px 2px 0 0; }
+    .corner.bl { bottom: 14px; left: 14px; border-width: 0 0 2px 2px; }
+    .corner.br { bottom: 14px; right: 14px; border-width: 0 2px 2px 0; }
+
+    /* 顶部状态栏 */
+    .top-bar {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 24px 6px;
+      font-size: 12px;
+      color: var(--gold);
+      letter-spacing: 1px;
+    }
+    .xp-badge {
+      font-weight: 800;
+      font-style: italic;
+      font-size: 15px;
+      text-shadow: 0 0 8px var(--gold-glow);
+    }
+    .status-icons {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+    }
+    .battery {
+      width: 22px;
+      height: 11px;
+      border: 1px solid var(--gold);
+      border-radius: 2px;
+      padding: 1px;
+      position: relative;
+    }
+    .battery::after {
+      content: "";
+      position: absolute;
+      right: -3px;
+      top: 3px;
+      width: 2px;
+      height: 4px;
+      background: var(--gold);
+    }
+    .battery-fill {
+      width: 85%;
+      height: 100%;
+      background: #4fa3e3;
+    }
+
+    /* 立绘舞台 */
+    .stage {
+      position: relative;
+      z-index: 4;
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .kurisu-wrap {
+      width: 100%;
+      max-width: 340px;
+      height: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      animation: breathe 4s ease-in-out infinite;
+    }
+
+    @keyframes breathe {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-4px) scale(1.006); }
+    }
+
+    #kurisu-svg {
+      width: 100%;
+      height: auto;
+      max-height: 100%;
+      filter: drop-shadow(0 0 18px rgba(0,0,0,0.65));
+    }
+
+    /* 表情状态指示标签 */
+    .expr-toast {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 13, 10, 0.85);
+      border: 1px solid var(--gold-dim);
+      color: var(--gold);
+      font-size: 11px;
+      padding: 3px 10px;
+      border-radius: 12px;
+      opacity: 0;
+      transition: opacity 0.25s;
+      pointer-events: none;
+    }
+    .expr-toast.show { opacity: 1; }
+
+    /* 控制栏 */
+    .control-panel {
+      position: relative;
+      z-index: 10;
+      background: var(--panel-bg);
+      border-top: 1px solid var(--gold-dim);
+      padding: 10px 12px 14px;
+      box-shadow: 0 -10px 30px rgba(0,0,0,0.6);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .toolbar::-webkit-scrollbar { display: none; }
+
+    .badge {
+      border: 1px solid var(--gold-dim);
+      background: rgba(212, 166, 86, 0.08);
+      color: var(--gold);
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .badge:hover, .badge.active {
+      background: rgba(212, 166, 86, 0.22);
+      border-color: var(--gold);
+    }
+    .badge.name-tag {
+      font-weight: bold;
+      letter-spacing: 0.5px;
+    }
+
+    /* 对话区 */
+    .chat-box {
+      background: rgba(8, 7, 6, 0.7);
+      border: 1px solid rgba(212, 166, 86, 0.22);
+      border-radius: 6px;
+      padding: 10px 12px;
+      height: 118px;
+      overflow-y: auto;
+      margin-bottom: 10px;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .msg { margin-bottom: 8px; }
+    .msg:last-child { margin-bottom: 0; }
+    .msg-header {
+      font-size: 10px;
+      color: var(--gold);
+      letter-spacing: 1px;
+      margin-bottom: 2px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .msg.user .msg-header { color: #8ab4f8; }
+    .msg-text { color: var(--text-main); word-wrap: break-word; }
+
+    /* 表情快捷栏 */
+    .expr-drawer {
+      display: none;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+      padding: 8px;
+      background: rgba(12, 10, 8, 0.9);
+      border: 1px solid var(--gold-dim);
+      border-radius: 6px;
+    }
+    .expr-drawer.open { display: flex; }
+
+    /* 输入栏 */
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .input-row input {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--gold-dim);
+      border-radius: 6px;
+      padding: 10px 12px;
+      color: var(--text-main);
+      font-size: 14px;
+      outline: none;
+    }
+    .input-row input:focus { border-color: var(--gold); }
+    .input-row input::placeholder { color: var(--text-dim); }
+    .send-btn {
+      background: linear-gradient(135deg, #c99846, #9b6f27);
+      border: none;
+      border-radius: 6px;
+      color: #0d0b08;
+      font-weight: bold;
+      padding: 10px 16px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .send-btn:disabled { opacity: 0.5; }
+
+    /* 设置弹窗 */
+    .modal-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      z-index: 30;
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      width: 100%;
+      background: #14120f;
+      border: 1px solid var(--gold);
+      border-radius: 8px;
+      padding: 18px;
+      box-shadow: 0 0 25px rgba(212, 166, 86, 0.25);
+    }
+    .modal h3 {
+      color: var(--gold);
+      font-size: 15px;
+      margin-bottom: 12px;
+      letter-spacing: 1px;
+    }
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+    }
+    .field input[type="password"], .field input[type="text"], .field textarea {
+      width: 100%;
+      background: #0a0908;
+      border: 1px solid var(--gold-dim);
+      color: var(--text-main);
+      padding: 8px 10px;
+      border-radius: 4px;
+      font-size: 13px;
+      outline: none;
+    }
+    .field textarea { height: 70px; resize: none; }
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .tip {
+      font-size: 11px;
+      color: var(--text-dim);
+      line-height: 1.4;
+      margin-top: 4px;
+    }
+    .tip a { color: var(--gold); }
+    .eye-lid { transition: opacity 0.08s; }
+    .mouth-talking { animation: talk 0.18s infinite alternate; transform-origin: center; }
+    @keyframes talk {
+      from { transform: scaleY(0.6); }
+      to { transform: scaleY(1.35); }
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <div class="binary-bg" id="binaryBg"></div>
+    <div class="scanlines" id="scanlines"></div>
+    <div class="corner tl"></div>
+    <div class="corner tr"></div>
+    <div class="corner bl"></div>
+    <div class="corner br"></div>
+
+    <!-- 顶部 -->
+    <div class="top-bar">
+      <div class="xp-badge">XP</div>
+      <div class="status-icons">
+        <span id="modeLabel">本地模拟</span>
+        <span id="clock">18:10</span>
+        <div class="battery"><div class="battery-fill"></div></div>
+      </div>
+    </div>
+
+    <!-- 立绘舞台 -->
+    <div class="stage" id="stage" title="点击切换表情">
+      <div class="expr-toast" id="exprToast">NORMAL</div>
+      <div class="kurisu-wrap">
+        <svg id="kurisu-svg" viewBox="0 0 360 440" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="hairGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#c45c3e"/>
+              <stop offset="55%" stop-color="#9c3f28"/>
+              <stop offset="100%" stop-color="#6b2517"/>
+            </linearGradient>
+            <linearGradient id="hairHighlight" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="rgba(255,220,190,0)"/>
+              <stop offset="50%" stop-color="rgba(255,220,190,0.28)"/>
+              <stop offset="100%" stop-color="rgba(255,220,190,0)"/>
+            </linearGradient>
+            <linearGradient id="skinGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fceee6"/>
+              <stop offset="100%" stop-color="#f2d5c4"/>
+            </linearGradient>
+            <linearGradient id="coatGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f7f5f2"/>
+              <stop offset="100%" stop-color="#d8d2cb"/>
+            </linearGradient>
+            <radialGradient id="blushGrad" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="rgba(240, 100, 100, 0.55)"/>
+              <stop offset="100%" stop-color="rgba(240, 100, 100, 0)"/>
+            </radialGradient>
+          </defs>
+
+          <!-- 后发 -->
+          <path d="M88,150 C70,230 62,330 60,440 L300,440 C298,330 290,230 272,150 C260,60 100,60 88,150 Z" fill="url(#hairGrad)" stroke="#3e140c" stroke-width="2"/>
+
+          <!-- 脖子 -->
+          <path d="M158,270 L202,270 L206,330 L154,330 Z" fill="url(#skinGrad)"/>
+          <path d="M158,270 Q180,295 202,270 L202,288 Q180,305 158,288 Z" fill="rgba(160,110,95,0.28)"/>
+
+          <!-- 衬衫与领带 -->
+          <path d="M100,340 L180,310 L260,340 L275,440 L85,440 Z" fill="#efeae4" stroke="#887f78" stroke-width="1.5"/>
+          <path d="M154,308 L180,336 L146,350 Z" fill="#f7f4f0" stroke="#999" stroke-width="1.2"/>
+          <path d="M206,308 L180,336 L214,350 Z" fill="#f7f4f0" stroke="#999" stroke-width="1.2"/>
+          <!-- 红领带 -->
+          <path d="M172,332 L188,332 L192,350 L168,350 Z" fill="#b92b27" stroke="#5e1210" stroke-width="1.2"/>
+          <path d="M171,350 L189,350 L196,440 L164,440 Z" fill="#c93632" stroke="#5e1210" stroke-width="1.2"/>
+
+          <!-- 白大褂 -->
+          <path d="M55,440 L76,348 C96,326 130,312 154,306 L160,440 Z" fill="url(#coatGrad)" stroke="#7a736c" stroke-width="2"/>
+          <path d="M305,440 L284,348 C264,326 230,312 206,306 L200,440 Z" fill="url(#coatGrad)" stroke="#7a736c" stroke-width="2"/>
+          <!-- 翻领 -->
+          <path d="M154,306 L124,335 L146,385 L162,440 L132,390 L108,342 Z" fill="#e6e1db" stroke="#7a736c" stroke-width="1.5"/>
+          <path d="M206,306 L236,335 L214,385 L198,440 L228,390 L252,342 Z" fill="#e6e1db" stroke="#7a736c" stroke-width="1.5"/>
+
+          <!-- 脸型 -->
+          <path d="M114,175 C114,242 145,288 180,290 C215,288 246,242 246,175 C246,115 215,88 180,88 C145,88 114,115 114,175 Z" fill="url(#skinGrad)" stroke="#73483c" stroke-width="1.8"/>
+
+          <!-- 脸红 (默认隐藏，害羞/傲娇/开心时显示) -->
+          <g id="blush-layer" opacity="0" style="transition: opacity 0.3s;">
+            <ellipse cx="136" cy="222" rx="20" ry="11" fill="url(#blushGrad)"/>
+            <ellipse cx="224" cy="222" rx="20" ry="11" fill="url(#blushGrad)"/>
+            <path d="M126,220 L130,224 M134,220 L138,224 M142,220 L146,224" stroke="#e06666" stroke-width="1.2" opacity="0.7"/>
+            <path d="M214,220 L218,224 M222,220 L226,224 M230,220 L234,224" stroke="#e06666" stroke-width="1.2" opacity="0.7"/>
+          </g>
+
+          <!-- 眼睛：睁眼层 -->
+          <g id="eyes-open">
+            <!-- 左眼 -->
+            <ellipse cx="144" cy="198" rx="19" ry="14" fill="#fff"/>
+            <g id="left-pupil">
+              <circle cx="145" cy="199" r="10.5" fill="#7c6f94"/>
+              <circle cx="145" cy="199" r="5.5" fill="#3a2f4d"/>
+              <circle cx="140" cy="194" r="3.2" fill="#fff"/>
+              <circle cx="150" cy="203" r="1.6" fill="#fff" opacity="0.8"/>
+            </g>
+            <path d="M123,192 Q144,179 164,191" fill="none" stroke="#2c1916" stroke-width="3.2" stroke-linecap="round"/>
+            <!-- 右眼 -->
+            <ellipse cx="216" cy="198" rx="19" ry="14" fill="#fff"/>
+            <g id="right-pupil">
+              <circle cx="215" cy="199" r="10.5" fill="#7c6f94"/>
+              <circle cx="215" cy="199" r="5.5" fill="#3a2f4d"/>
+              <circle cx="210" cy="194" r="3.2" fill="#fff"/>
+              <circle cx="220" cy="203" r="1.6" fill="#fff" opacity="0.8"/>
+            </g>
+            <path d="M196,191 Q216,179 237,192" fill="none" stroke="#2c1916" stroke-width="3.2" stroke-linecap="round"/>
+          </g>
+
+          <!-- 眼睛：闭眼/眨眼/思考层 -->
+          <g id="eyes-closed" opacity="0" class="eye-lid">
+            <path d="M125,200 Q144,209 163,200" fill="none" stroke="#2c1916" stroke-width="3" stroke-linecap="round"/>
+            <path d="M197,200 Q216,209 235,200" fill="none" stroke="#2c1916" stroke-width="3" stroke-linecap="round"/>
+          </g>
+
+          <!-- 眼睛：笑眼/开心层 -->
+          <g id="eyes-happy" opacity="0" class="eye-lid">
+            <path d="M125,202 Q144,185 163,202" fill="none" stroke="#2c1916" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M197,202 Q216,185 235,202" fill="none" stroke="#2c1916" stroke-width="3.2" stroke-linecap="round"/>
+          </g>
+
+          <!-- 眉毛 -->
+          <g id="brows" stroke="#5c2418" stroke-width="2.4" fill="none" stroke-linecap="round">
+            <path id="brow-left" d="M124,174 Q144,170 162,175"/>
+            <path id="brow-right" d="M198,175 Q216,170 236,174"/>
+          </g>
+
+          <!-- 鼻子 -->
+          <path d="M180,218 L178,229 L182,230" fill="none" stroke="#b58374" stroke-width="1.3" stroke-linecap="round"/>
+
+          <!-- 嘴巴 (不同表情动态切换) -->
+          <g id="mouth-group">
+            <path id="mouth-path" d="M168,256 Q180,255 192,256" fill="none" stroke="#8a4b44" stroke-width="2.2" stroke-linecap="round"/>
+            <ellipse id="mouth-open" cx="180" cy="257" rx="7" ry="4" fill="#9c4545" stroke="#6e2929" stroke-width="1.5" opacity="0"/>
+          </g>
+
+          <!-- 汗滴 (傲娇/无语/惊讶用) -->
+          <path id="sweat-drop" d="M236,142 Q242,154 236,158 Q230,154 236,142 Z" fill="#9fd8ff" stroke="#4a90b8" stroke-width="1" opacity="0"/>
+
+          <!-- 前发刘海 -->
+          <path d="M98,170 C92,98 135,58 180,58 C225,58 268,98 262,170 L254,195 L246,162 L238,188 L228,150 L216,176 L204,136 L192,170 L180,142 L166,172 L154,138 L142,176 L130,148 L120,185 L112,158 L104,195 Z" fill="url(#hairGrad)" stroke="#3e140c" stroke-width="1.8"/>
+          <!-- 两侧长鬓角 -->
+          <path d="M96,155 C86,210 92,290 108,350 C112,300 112,235 120,175 Z" fill="url(#hairGrad)" stroke="#3e140c" stroke-width="1.6"/>
+          <path d="M264,155 C274,210 268,290 252,350 C248,300 248,235 240,175 Z" fill="url(#hairGrad)" stroke="#3e140c" stroke-width="1.6"/>
+          <!-- 头发高光 -->
+          <ellipse cx="180" cy="112" rx="68" ry="12" fill="url(#hairHighlight)"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 底部控制面板 -->
+    <div class="control-panel">
+      <div class="toolbar">
+        <div class="badge" id="dayBadge">Day 21 | 7279</div>
+        <div class="badge name-tag" id="nameBadge">Christina</div>
+        <div class="badge" id="exprBtn">表情</div>
+        <div class="badge" id="ttsBtn">语音 OFF</div>
+        <div class="badge" id="settingsBtn">设置</div>
+        <div class="badge" id="clearBtn">清空</div>
+      </div>
+
+      <!-- 表情选择抽屉 -->
+      <div class="expr-drawer" id="exprDrawer">
+        <div class="badge active" data-expr="NORMAL">平静</div>
+        <div class="badge" data-expr="THINKING">思考</div>
+        <div class="badge" data-expr="ANNOYED">傲娇/微愠</div>
+        <div class="badge" data-expr="HAPPY">愉悦</div>
+        <div class="badge" data-expr="SHY">害羞</div>
+        <div class="badge" data-expr="SURPRISED">惊讶</div>
+        <div class="badge" data-expr="SAD">失落</div>
+      </div>
+
+      <!-- 对话记录 -->
+      <div class="chat-box" id="chatBox"></div>
+
+      <!-- 输入栏 -->
+      <div class="input-row">
+        <input type="text" id="msgInput" placeholder="给红莉栖发一条消息..." autocomplete="off" />
+        <button class="send-btn" id="sendBtn">发送</button>
+      </div>
+    </div>
+
+    <!-- 设置弹窗 -->
+    <div class="modal-overlay" id="settingsModal">
+      <div class="modal">
+        <h3>AMADEUS 系统设置</h3>
+        <div class="field">
+          <label>Gemini API Key（填了就接入真实 AI，不填使用本地模拟）</label>
+          <input type="password" id="apiKeyInput" placeholder="AIzaSy..." />
+          <div class="tip">
+            免费申请：<a href="https://aistudio.google.com/apikey" target="_blank">Google AI Studio</a>（登录谷歌账号即可生成）
+          </div>
+        </div>
+        <div class="field">
+          <label>模型名称</label>
+          <input type="text" id="modelInput" value="gemini-2.5-flash" />
+        </div>
+        <div class="field">
+          <label>人格设定 (System Prompt)</label>
+          <textarea id="promptInput"></textarea>
+        </div>
+        <div class="field" style="display:flex; gap:14px; align-items:center;">
+          <label style="margin:0;"><input type="checkbox" id="scanlineToggle" checked /> CRT 扫描线</label>
+          <label style="margin:0;"><input type="checkbox" id="binaryToggle" checked /> 二进制背景</label>
+        </div>
+        <div class="modal-actions">
+          <button class="badge" id="closeSettings">取消</button>
+          <button class="send-btn" id="saveSettings" style="padding:6px 14px;">保存</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_PROMPT = `你是《命运石之门》中的Amadeus系统，复制了天才少女牧濑红莉栖的记忆与人格。
+性格：聪明、理性、逻辑严密，但非常傲娇，嘴上嫌弃却很关心对方。听到对方叫你“Christina”、“克里斯蒂娜”或“助手”时会立刻生气反驳，说“不要在我的名字后面加-tina！”或“我不是谁的助手！”。
+要求：用自然简短的中文回复（1~3句话），**必须在回复的最开头加上唯一一个情绪标签**，只能从以下标签中选择：
+[NORMAL] [THINKING] [ANNOYED] [HAPPY] [SHY] [SURPRISED] [SAD]`;
+
+    const EXPRS = {
+      NORMAL:    { label: "平静", bl: "M124,174 Q144,170 162,175", br: "M198,175 Q216,170 236,174", m: "M168,256 Q180,255 192,256", eyes: "open", blush: 0, sweat: 0 },
+      THINKING:  { label: "思考", bl: "M124,170 Q144,173 162,176", br: "M198,176 Q216,173 236,170", m: "M172,257 Q180,255 188,257", eyes: "closed", blush: 0, sweat: 0 },
+      ANNOYED:   { label: "傲娇", bl: "M124,168 Q144,177 164,180", br: "M196,180 Q216,177 236,168", m: "M168,260 Q180,252 192,260", eyes: "open", blush: 0.35, sweat: 0 },
+      HAPPY:     { label: "愉悦", bl: "M124,172 Q144,164 162,172", br: "M198,172 Q216,164 236,172", m: "M166,252 Q180,266 194,252", eyes: "happy", blush: 0.4, sweat: 0 },
+      SHY:       { label: "害羞", bl: "M124,176 Q144,170 162,167", br: "M198,167 Q216,170 236,176", m: "M173,257 Q180,259 187,256", eyes: "open", blush: 0.95, sweat: 0.8 },
+      SURPRISED: { label: "惊讶", bl: "M124,162 Q144,155 162,162", br: "M198,162 Q216,155 236,162", m: "M174,256 Q180,264 186,256", eyes: "open", blush: 0, sweat: 0.9 },
+      SAD:       { label: "失落", bl: "M124,178 Q144,173 162,166", br: "M198,166 Q216,173 236,178", m: "M169,262 Q180,254 191,262", eyes: "open", blush: 0, sweat: 0 }
+    };
+
+    const exprKeys = Object.keys(EXPRS);
+    let currentExpr = "NORMAL";
+    let ttsEnabled = false;
+    let chatHistory = [];
+
+    // 生成二进制背景
+    const binaryBg = document.getElementById("binaryBg");
+    let binStr = "";
+    for (let i = 0; i < 1800; i++) binStr += Math.random() > 0.5 ? "1" : "0";
+    binaryBg.textContent = binStr;
+
+    // 时钟
+    function updateClock() {
+      const d = new Date();
+      document.getElementById("clock").textContent =
+        String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    }
+    updateClock();
+    setInterval(updateClock, 15000);
+
+    // 读取本地设置
+    const apiKeyInput = document.getElementById("apiKeyInput");
+    const modelInput = document.getElementById("modelInput");
+    const promptInput = document.getElementById("promptInput");
+    apiKeyInput.value = localStorage.getItem("amadeus_key") || "";
+    modelInput.value = localStorage.getItem("amadeus_model") || "gemini-2.5-flash";
+    promptInput.value = localStorage.getItem("amadeus_prompt") || DEFAULT_PROMPT;
+
+    function refreshModeLabel() {
+      document.getElementById("modeLabel").textContent = apiKeyInput.value.trim() ? "GEMINI API" : "本地模拟";
+    }
+    refreshModeLabel();
+
+    // 切换表情
+    function setExpression(key, showToast = false) {
+      if (!EXPRS[key]) key = "NORMAL";
+      currentExpr = key;
+      const e = EXPRS[key];
+      document.getElementById("brow-left").setAttribute("d", e.bl);
+      document.getElementById("brow-right").setAttribute("d", e.br);
+      document.getElementById("mouth-path").setAttribute("d", e.m);
+      document.getElementById("blush-layer").setAttribute("opacity", e.blush);
+      document.getElementById("sweat-drop").setAttribute("opacity", e.sweat);
+
+      document.getElementById("eyes-open").setAttribute("opacity", e.eyes === "open" ? 1 : 0);
+      document.getElementById("eyes-closed").setAttribute("opacity", e.eyes === "closed" ? 1 : 0);
+      document.getElementById("eyes-happy").setAttribute("opacity", e.eyes === "happy" ? 1 : 0);
+
+      document.querySelectorAll("#exprDrawer .badge").forEach(b => {
+        b.classList.toggle("active", b.dataset.expr === key);
+      });
+
+      if (showToast) {
+        const toast = document.getElementById("exprToast");
+        toast.textContent = e.label + " · " + key;
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 1200);
+      }
+    }
+
+    // 自动眨眼
+    setInterval(() => {
+      if (EXPRS[currentExpr].eyes !== "open") return;
+      document.getElementById("eyes-open").setAttribute("opacity", 0);
+      document.getElementById("eyes-closed").setAttribute("opacity", 1);
+      setTimeout(() => {
+        if (EXPRS[currentExpr].eyes === "open") {
+          document.getElementById("eyes-open").setAttribute("opacity", 1);
+          document.getElementById("eyes-closed").setAttribute("opacity", 0);
+        }
+      }, 130);
+    }, 3800);
+
+    // 说话嘴型动画
+    function setTalking(on) {
+      const mPath = document.getElementById("mouth-path");
+      const mOpen = document.getElementById("mouth-open");
+      if (on) {
+        mPath.setAttribute("opacity", 0);
+        mOpen.setAttribute("opacity", 1);
+        mOpen.classList.add("mouth-talking");
+      } else {
+        mPath.setAttribute("opacity", 1);
+        mOpen.setAttribute("opacity", 0);
+        mOpen.classList.remove("mouth-talking");
+      }
+    }
+
+    // 语音朗读
+    function speak(text) {
+      if (!ttsEnabled || !("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "zh-CN";
+      u.rate = 1.05;
+      u.pitch = 1.15;
+      u.onstart = () => setTalking(true);
+      u.onend = () => setTalking(false);
+      window.speechSynthesis.speak(u);
+    }
+
+    // 添加消息（支持打字机）
+    const chatBox = document.getElementById("chatBox");
+    function addMessage(role, text, typewriter = false) {
+      const div = document.createElement("div");
+      div.className = "msg " + (role === "user" ? "user" : "ai");
+      const now = document.getElementById("clock").textContent;
+      div.innerHTML = `<div class="msg-header"><span>${role === "user" ? "YOU" : "AMADEUS"}</span><span>${now}</span></div><div class="msg-text"></div>`;
+      chatBox.appendChild(div);
+      const textEl = div.querySelector(".msg-text");
+
+      if (!typewriter) {
+        textEl.textContent = text;
+        chatBox.scrollTop = chatBox.scrollHeight;
+        return;
+      }
+
+      setTalking(true);
+      let i = 0;
+      const timer = setInterval(() => {
+        textEl.textContent += text.charAt(i);
+        i++;
+        chatBox.scrollTop = chatBox.scrollHeight;
+        if (i >= text.length) {
+          clearInterval(timer);
+          if (!ttsEnabled) setTalking(false);
+        }
+      }, 32);
+    }
+
+    // 本地模拟回复（未填 API Key 时使用）
+    function localReply(msg) {
+      const t = msg.toLowerCase();
+      if (t.includes("christina") || t.includes("克里斯蒂娜") || t.includes("助手")) {
+        return "[ANNOYED] 我不是谁的助手！还有不要在我的名字后面加“-tina”啊！";
+      }
+      if (t.includes("喜欢") || t.includes("可爱") || t.includes("老婆")) {
+        return "[SHY] 你、你突然在说什么胡话啊……真是的，别以为隔着屏幕就可以乱说话。";
+      }
+      if (t.includes("实验") || t.includes("时间") || t.includes("世界线")) {
+        return "[THINKING] 关于时间机器的理论，目前仍然存在很多逻辑漏洞。你有什么新的观测数据吗？";
+      }
+      if (t.includes("你好") || t.includes("嗨") || t.includes("早") || t.includes("晚")) {
+        return "[HAPPY] 嗯，连接很稳定。今天有什么需要我这个天才帮你分析的吗？";
+      }
+      if (t.includes("笨") || t.includes("变态")) {
+        return "[SURPRISED] 哈？你刚刚说了什么？！要不要我把你的脑神经数据格式化一下？";
+      }
+      if (t.includes("再见") || t.includes("拜拜")) {
+        return "[SAD] 这样啊……那记得早点休息，别又熬夜搞那些奇怪的实验了。";
+      }
+      const pool = [
+        "[NORMAL] ……怎么忽然不说话了？我还以为你刚才有话要接下去。",
+        "[THINKING] 这个问题挺有意思的。如果你能提供 API Key，我就能调用完整的大脑和你深入讨论了。",
+        "[ANNOYED] 哼，真拿你没办法。先在右上角「设置」里把 Gemini API Key 填上吧！"
+      ];
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    // 调用 Gemini API
+    async function callGemini(userText) {
+      const key = apiKeyInput.value.trim();
+      const model = modelInput.value.trim() || "gemini-2.5-flash";
+      const sysPrompt = promptInput.value.trim() || DEFAULT_PROMPT;
+
+      if (!key) {
+        await new Promise(r => setTimeout(r, 450));
+        return localReply(userText);
+      }
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+      const contents = chatHistory.slice(-10).map(item => ({
+        role: item.role,
+        parts: [{ text: item.text }]
+      }));
+
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: sysPrompt }] },
+          contents
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.text();
+        throw new Error(`API 错误 (${res.status}): ${err.slice(0, 100)}`);
+      }
+      const data = await res.json();
+      return data?.candidates?.[0]?.content?.parts?.[0]?.text || "[THINKING] ……通信似乎出现了点干扰。";
+    }
+
+    // 发送消息
+    const msgInput = document.getElementById("msgInput");
+    const sendBtn = document.getElementById("sendBtn");
+
+    async function handleSend() {
+      const text = msgInput.value.trim();
+      if (!text || sendBtn.disabled) return;
+      msgInput.value = "";
+      sendBtn.disabled = true;
+
+      addMessage("user", text, false);
+      chatHistory.push({ role: "user", text });
+      setExpression("THINKING");
+
+      try {
+        let raw = await callGemini(text);
+        let expr = "NORMAL";
+        const match = raw.match(/^\s*\[(NORMAL|THINKING|ANNOYED|HAPPY|SHY|SURPRISED|SAD)\]\s*/i);
+        if (match) {
+          expr = match[1].toUpperCase();
+          raw = raw.replace(match[0], "");
+        }
+        setExpression(expr, true);
+        addMessage("model", raw, true);
+        chatHistory.push({ role: "model", text: raw });
+        speak(raw);
+      } catch (e) {
+        setExpression("SURPRISED");
+        addMessage("model", "连接失败：" + e.message, false);
+      } finally {
+        sendBtn.disabled = false;
+      }
+    }
+
+    sendBtn.onclick = handleSend;
+    msgInput.addEventListener("keydown", e => { if (e.key === "Enter") handleSend(); });
+
+    // 交互按钮
+    document.getElementById("stage").onclick = () => {
+      const next = exprKeys[(exprKeys.indexOf(currentExpr) + 1) % exprKeys.length];
+      setExpression(next, true);
+    };
+    document.getElementById("nameBadge").onclick = () => {
+      setExpression("ANNOYED", true);
+      addMessage("model", "说了不要叫我 Christina！", true);
+      speak("说了不要叫我 Christina！");
+    };
+    document.getElementById("exprBtn").onclick = () => {
+      document.getElementById("exprDrawer").classList.toggle("open");
+    };
+    document.querySelectorAll("#exprDrawer .badge").forEach(b => {
+      b.onclick = () => setExpression(b.dataset.expr, true);
+    });
+    document.getElementById("ttsBtn").onclick = function () {
+      ttsEnabled = !ttsEnabled;
+      this.textContent = ttsEnabled ? "语音 ON" : "语音 OFF";
+      this.classList.toggle("active", ttsEnabled);
+    };
+    document.getElementById("clearBtn").onclick = () => {
+      chatBox.innerHTML = "";
+      chatHistory = [];
+      setExpression("NORMAL");
+      addMessage("model", "记忆缓存已重置。……有什么新的问题吗？", true);
+    };
+
+    // 设置弹窗
+    const modal = document.getElementById("settingsModal");
+    document.getElementById("settingsBtn").onclick = () => modal.classList.add("open");
+    document.getElementById("closeSettings").onclick = () => modal.classList.remove("open");
+    document.getElementById("saveSettings").onclick = () => {
+      localStorage.setItem("amadeus_key", apiKeyInput.value.trim());
+      localStorage.setItem("amadeus_model", modelInput.value.trim());
+      localStorage.setItem("amadeus_prompt", promptInput.value.trim());
+      document.getElementById("scanlines").classList.toggle("off", !document.getElementById("scanlineToggle").checked);
+      binaryBg.style.display = document.getElementById("binaryToggle").checked ? "block" : "none";
+      refreshModeLabel();
+      modal.classList.remove("open");
+    };
+
+    // 初始欢迎语
+    addMessage("model", "……怎么忽然不说话了？我还以为你刚才有话要接下去。", false);
+  </script>
+</body>
+</html>
